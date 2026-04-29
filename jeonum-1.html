@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jeonum ♡</title>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Nunito:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0d0d0d;
+    min-height: 100vh;
+    font-family: 'Nunito', sans-serif;
+    overflow: hidden;
+  }
+
+  .bg-photo {
+    position: fixed;
+    inset: 0;
+    background: url('bg.jpg') center center / cover no-repeat;
+    filter: brightness(0.18) grayscale(1);
+    z-index: 0;
+  }
+
+  .scroll-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    overflow: hidden;
+  }
+
+  .scroll-track {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    animation: scrollDown linear infinite;
+  }
+
+  .word-item {
+    position: absolute;
+    color: rgba(255,255,255,0.88);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 300;
+    white-space: nowrap;
+    line-height: 1.3;
+    text-align: center;
+    text-shadow: 0 1px 8px rgba(0,0,0,0.7);
+  }
+  .word-item .label {
+    display: block;
+    font-weight: 700;
+    color: #ffffff;
+  }
+  .word-item .text {
+    display: block;
+    color: rgba(255,255,255,0.65);
+  }
+  .word-item .heart {
+    color: rgba(255,255,255,0.45);
+  }
+
+  @keyframes scrollDown {
+    0%   { transform: translateY(0); }
+    100% { transform: translateY(-50%); }
+  }
+
+  .center-title {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10;
+    text-align: center;
+    pointer-events: none;
+  }
+  .center-title h1 {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(3.5rem, 12vw, 7rem);
+    color: #fff;
+    text-shadow: 0 0 60px rgba(255,255,255,0.12), 0 2px 20px rgba(0,0,0,0.9);
+    letter-spacing: 2px;
+  }
+  .center-title .sub {
+    font-family: 'Dancing Script', cursive;
+    font-size: clamp(1rem, 3vw, 1.5rem);
+    color: rgba(255,255,255,0.4);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(to bottom, #0d0d0d 0%, transparent 18%, transparent 78%, #0d0d0d 100%);
+  }
+
+  .player-wrap {
+    position: fixed;
+    bottom: 0;
+    left: 0; right: 0;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    padding: 0 20px 28px;
+  }
+
+  .player {
+    background: rgba(10,10,10,0.9);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 18px;
+    padding: 14px 20px;
+    width: min(400px, 92vw);
+    backdrop-filter: blur(20px);
+  }
+
+  .player-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .album-art {
+    width: 48px; height: 48px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    filter: grayscale(1) brightness(0.85);
+  }
+  .track-name { color: #fff; font-size: 0.95rem; font-weight: 600; }
+  .track-sub  { color: rgba(255,255,255,0.35); font-size: 0.72rem; margin-top: 2px; }
+
+  .progress-bar-wrap {
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    height: 3px;
+    cursor: pointer;
+    margin-bottom: 6px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: #fff;
+    width: 0%;
+    transition: width 0.4s linear;
+    position: relative;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: -5px; top: -4px;
+    width: 11px; height: 11px;
+    background: #fff;
+    border-radius: 50%;
+  }
+
+  .time-row {
+    display: flex;
+    justify-content: space-between;
+    color: rgba(255,255,255,0.28);
+    font-size: 0.7rem;
+    margin-bottom: 12px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 26px;
+  }
+  .ctrl-btn {
+    background: none; border: none;
+    color: rgba(255,255,255,0.45);
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: color 0.2s, transform 0.15s;
+  }
+  .ctrl-btn:hover { color: #fff; transform: scale(1.15); }
+  .ctrl-btn.play-btn {
+    width: 44px; height: 44px;
+    background: #fff;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #0d0d0d;
+    font-size: 1rem;
+  }
+  .ctrl-btn.play-btn:hover { transform: scale(1.1); background: #ddd; }
+
+  .player-footer {
+    text-align: center;
+    margin-top: 10px;
+    color: rgba(255,255,255,0.2);
+    font-size: 0.68rem;
+    letter-spacing: 0.5px;
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-photo"></div>
+<div class="scroll-canvas">
+  <div class="scroll-track" id="scrollTrack"></div>
+</div>
+<div class="vignette"></div>
+
+<div class="center-title">
+  <h1>Jeonum ♡</h1>
+  <p class="sub">Sonsuza kadar seninle...</p>
+</div>
+
+<div class="player-wrap">
+  <div class="player">
+    <div class="player-top">
+      <img class="album-art" src="bg.jpg" alt="cover">
+      <div>
+        <div class="track-name">Seninle Bir Ömür</div>
+        <div class="track-sub">🎧 01:00'dan başlatıldı ♡</div>
+      </div>
+    </div>
+    <div class="progress-bar-wrap" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="time-row">
+      <span id="currentTime">01:00</span>
+      <span id="totalTime">03:45</span>
+    </div>
+    <div class="controls">
+      <button class="ctrl-btn" onclick="seekBack()">&#9664;&#9664;</button>
+      <button class="ctrl-btn play-btn" id="playBtn" onclick="togglePlay()">&#9654;</button>
+      <button class="ctrl-btn" onclick="seekForward()">&#9654;&#9654;</button>
+    </div>
+    <div class="player-footer">♡ Jeon için ♡</div>
+  </div>
+</div>
+
+<audio id="audioPlayer" src="music.mp3"></audio>
+
+<script>
+const phrases = [
+  ["Jeonum", "seni çok seviyorum"],
+  ["Jeonum", "kalbim sadece senin"],
+  ["Jeonum", "iyi ki varsın"],
+  ["Jeonum", "hep sen"],
+  ["Jeonum", "her gün daha çok seni seviyorum"],
+  ["Jeonum", "sen benim her şeyimsin"],
+  ["Jeonum", "gülüşün dünyamı güzelleştiriyor"],
+  ["Jeonum", "sensiz yapamam"],
+  ["Jeonum", "seni düşünmek bile beni mutlu ediyor"],
+  ["Jeonum", "seninle her anım çok değerli"],
+  ["Jeonum", "sen benim en güzel tesadüfümsün"],
+  ["Jeonum", "sana aşık olmak benim en güzel hikayem"],
+  ["Jeonum", "varlığın bana huzur veriyor"],
+  ["Jeonum", "sen benim ilacımsın"],
+  ["Jeonum", "benim kalbimin sahibi sensin"],
+  ["Jeonum", "sonsuzluk seninle anlamlı"],
+  ["Jeonum", "senin yanın benim cennetim"],
+  ["Jeonum", "bir ömür boyu seni seveceğim"],
+  ["Jeonum", "seni sevmek benim nefesim"],
+  ["Jeonum", "elini hiç bırakmayacağım"],
+  ["Jeonum", "sen benim en güzel duamsın"],
+  ["Jeonum", "seninle olmak benim en büyük şansım"],
+];
+
+const sizes = [
+  { label: '0.7rem',  text: '0.6rem'  },
+  { label: '0.85rem', text: '0.72rem' },
+  { label: '1.0rem',  text: '0.85rem' },
+  { label: '1.2rem',  text: '1.0rem'  },
+  { label: '1.4rem',  text: '1.15rem' },
+];
+
+const track = document.getElementById('scrollTrack');
+const ROWS = 44;
+const ROW_HEIGHT = 75;
+const BLOCK_H = ROWS * ROW_HEIGHT;
+
+// Seeded random for consistent layout
+let seed = 42;
+function rand() {
+  seed = (seed * 1664525 + 1013904223) & 0xffffffff;
+  return (seed >>> 0) / 0xffffffff;
+}
+
+function buildItems(yOffset) {
+  // Distribute items across columns to avoid clustering
+  const cols = 5;
+  const colW = 100 / cols;
+
+  for (let i = 0; i < ROWS; i++) {
+    const phrase = phrases[Math.floor(rand() * phrases.length)];
+    const size = sizes[Math.floor(rand() * sizes.length)];
+    const col = i % cols;
+
+    // x: within the column, with some random offset
+    const xBase = col * colW;
+    const xPct = xBase + rand() * (colW - 12) + 2;
+
+    const el = document.createElement('div');
+    el.className = 'word-item';
+    el.style.left = Math.min(xPct, 86) + '%';
+    el.style.top = (yOffset + i * ROW_HEIGHT + (rand() - 0.5) * 35) + 'px';
+    el.style.opacity = 0.45 + rand() * 0.55;
+    el.style.transform = `rotate(${(rand()-0.5)*5}deg)`;
+
+    el.innerHTML = `
+      <span class="label" style="font-size:${size.label}">${phrase[0]}</span>
+      <span class="text"  style="font-size:${size.text}">${phrase[1]} <span class="heart">♡</span></span>
+    `;
+    track.appendChild(el);
+  }
+}
+
+buildItems(0);
+buildItems(BLOCK_H);
+track.style.height = (BLOCK_H * 2) + 'px';
+
+const SPEED = 38;
+track.style.animationDuration = (BLOCK_H / SPEED) + 's';
+
+// ── Audio ────────────────────────────────────────────────────
+const audio = document.getElementById('audioPlayer');
+const playBtn = document.getElementById('playBtn');
+const progressFill = document.getElementById('progressFill');
+const currentTimeEl = document.getElementById('currentTime');
+const totalTimeEl = document.getElementById('totalTime');
+const START_TIME = 60;
+const TOTAL = 225;
+
+audio.addEventListener('loadedmetadata', () => { audio.currentTime = START_TIME; });
+
+window.addEventListener('load', () => {
+  audio.currentTime = START_TIME;
+  audio.play().then(() => { playBtn.innerHTML = '&#9646;&#9646;'; }).catch(() => {});
+  document.addEventListener('click', () => {
+    if (audio.paused) audio.play().then(() => { playBtn.innerHTML = '&#9646;&#9646;'; });
+  }, { once: true });
+});
+
+function togglePlay() {
+  if (audio.paused) { audio.play(); playBtn.innerHTML = '&#9646;&#9646;'; }
+  else              { audio.pause(); playBtn.innerHTML = '&#9654;'; }
+}
+function seekBack()    { audio.currentTime = Math.max(START_TIME, audio.currentTime - 10); }
+function seekForward() { audio.currentTime = Math.min(audio.duration || TOTAL, audio.currentTime + 10); }
+
+audio.addEventListener('timeupdate', () => {
+  const t = audio.currentTime;
+  const elapsed = t - START_TIME;
+  const dur = (audio.duration || TOTAL) - START_TIME;
+  progressFill.style.width = Math.max(0, Math.min(100, elapsed / dur * 100)) + '%';
+  currentTimeEl.textContent = fmt(t);
+  totalTimeEl.textContent = fmt(audio.duration || TOTAL);
+});
+
+function fmt(s) {
+  return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+}
+
+document.getElementById('progressBar').addEventListener('click', e => {
+  const r = e.currentTarget.getBoundingClientRect();
+  audio.currentTime = START_TIME + (e.clientX - r.left) / r.width * ((audio.duration || TOTAL) - START_TIME);
+});
+</script>
+</body>
+</html>
